@@ -481,7 +481,7 @@ suite('PlotPanel', () => {
             vscode.Uri.file(gdatPath),
             vscode.ViewColumn.One
         );
-        const panelWrapper = PlotPanel.currentPanels.get(gdatPath) as any;
+        const panelWrapper = PlotPanel.getPanelForFile(gdatPath) as any;
         assert.ok(panelWrapper, 'expected a PlotPanel instance for the GDAT file');
 
         const { messages, restore } = capturePlotMessages(panelWrapper);
@@ -521,7 +521,7 @@ suite('PlotPanel', () => {
             vscode.Uri.file(gdatPath),
             vscode.ViewColumn.One
         );
-        const panelWrapper = PlotPanel.currentPanels.get(gdatPath) as any;
+        const panelWrapper = PlotPanel.getPanelForFile(gdatPath) as any;
         assert.ok(panelWrapper, 'expected a PlotPanel instance for the GDAT file');
 
         const originalDebounce = PlotPanel.refreshDebounceMs;
