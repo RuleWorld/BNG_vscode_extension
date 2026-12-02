@@ -6,6 +6,8 @@
 
 A [VS Code](https://code.visualstudio.com/) extension for the [BioNetGen](http://bionetgen.org/) rule-based modeling platform. Write, validate, simulate, and visualize BioNetGen models without leaving the editor. See the [starter guide](docs/guide.md) for an introduction.
 
+This is the official BioNetGen extension. It is developed and published by the BioNetGen developers, the [Faeder Lab](https://jrfaeder.github.io/faeder-lab/) at the University of Pittsburgh, through the [RuleWorld](https://github.com/RuleWorld) organization on GitHub. It replaces the **BioNetGen Language** extension (`als251.bngl`), which was published from this same repository by a former lab member and is no longer updated.
+
 ## Features
 
 * **Syntax Highlighting:** Scoping for all BNGL constructs, with dark, light, and high-contrast themes.
@@ -42,7 +44,9 @@ The extension's **Install** and **Upgrade** actions keep `setuptools<82` pinned 
 
 ## Installation
 
-The extension is available on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=BioNetGen-ext.biontegen-vscode-extension): search for **BioNetGen** in the Extensions tab.
+The extension is published on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=BioNetGen-ext.biontegen-vscode-extension): search for **BioNetGen** in the Extensions tab.
+
+Each release is also on the [GitHub Releases page](https://github.com/RuleWorld/BNG_vscode_extension/releases) as a `.vsix` file. To install one, download it, open the Extensions tab, click the `...` menu at the top, and choose **Install from VSIX...**. Or run `code --install-extension biontegen-vscode-extension-<version>.vsix`.
 
 If you previously installed the older **BioNetGen Language** extension (`als251.bngl`), uninstall it first: that listing is no longer updated, and the two extensions conflict if both are installed.
 
