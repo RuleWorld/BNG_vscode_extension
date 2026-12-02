@@ -470,19 +470,84 @@ suite('PlotPanel', () => {
         return predicate();
     }
 
+    function delay(ms: number): Promise<void> {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    interface FakeWatcher {
+        pattern: vscode.GlobPattern;
+        disposed: boolean;
+        fireChange(uri: vscode.Uri): void;
+        fireCreate(uri: vscode.Uri): void;
+    }
+
+    // Open a plot whose file watcher is a fake that the test fires by hand. VS Code's real watcher
+    // starts asynchronously and, on a busy CI machine, can miss writes made soon after the panel
+    // opens; with the fake, these tests exercise only the panel's own refresh logic.
+    function openPlotWithFakeWatcher(filePath: string): { panelWrapper: any; watcher: FakeWatcher } {
+        const workspace = vscode.workspace as unknown as {
+            createFileSystemWatcher: typeof vscode.workspace.createFileSystemWatcher;
+        };
+        const originalCreateWatcher = workspace.createFileSystemWatcher;
+        const watchers: FakeWatcher[] = [];
+        workspace.createFileSystemWatcher = ((pattern: vscode.GlobPattern) => {
+            const onDidChange = new vscode.EventEmitter<vscode.Uri>();
+            const onDidCreate = new vscode.EventEmitter<vscode.Uri>();
+            const onDidDelete = new vscode.EventEmitter<vscode.Uri>();
+            const fake: FakeWatcher = {
+                pattern,
+                disposed: false,
+                fireChange: (uri) => onDidChange.fire(uri),
+                fireCreate: (uri) => onDidCreate.fire(uri),
+            };
+            watchers.push(fake);
+            return {
+                ignoreCreateEvents: false,
+                ignoreChangeEvents: false,
+                ignoreDeleteEvents: false,
+                onDidChange: onDidChange.event,
+                onDidCreate: onDidCreate.event,
+                onDidDelete: onDidDelete.event,
+                dispose: () => {
+                    fake.disposed = true;
+                    onDidChange.dispose();
+                    onDidCreate.dispose();
+                    onDidDelete.dispose();
+                },
+            } as vscode.FileSystemWatcher;
+        }) as typeof vscode.workspace.createFileSystemWatcher;
+        try {
+            // PlotPanel creates its watcher synchronously, so no other code runs while the fake is in place
+            PlotPanel.create(
+                vscode.extensions.getExtension('BioNetGen-ext.biontegen-vscode-extension')!.extensionUri,
+                vscode.Uri.file(filePath),
+                vscode.ViewColumn.One
+            );
+        } finally {
+            workspace.createFileSystemWatcher = originalCreateWatcher;
+        }
+        const panelWrapper = PlotPanel.getPanelForFile(filePath) as any;
+        assert.ok(panelWrapper, 'expected a PlotPanel instance for the data file');
+        assert.strictEqual(watchers.length, 1, 'expected the panel to watch its data file');
+        return { panelWrapper, watcher: watchers[0] };
+    }
+
+    const isPlotUpdateWithRows = (rows: number) => (message: any) => message.command === 'plot'
+        && message.update === true
+        && Array.isArray(message.data[0])
+        && message.data[0].length === rows;
+
     test('resends the full data when the data file grows after the plot opens', async function () {
-        this.timeout(20_000);
+        this.timeout(15_000);
 
         // simulate BNG still writing: only the header and first row exist when the panel opens
         fs.writeFileSync(gdatPath, '# time A B\n0 1 2\n', 'utf8');
+        const { panelWrapper, watcher } = openPlotWithFakeWatcher(gdatPath);
 
-        PlotPanel.create(
-            vscode.extensions.getExtension('BioNetGen-ext.biontegen-vscode-extension')!.extensionUri,
-            vscode.Uri.file(gdatPath),
-            vscode.ViewColumn.One
-        );
-        const panelWrapper = PlotPanel.getPanelForFile(gdatPath) as any;
-        assert.ok(panelWrapper, 'expected a PlotPanel instance for the GDAT file');
+        // the panel watches its own data file and nothing else
+        const pattern = watcher.pattern as vscode.RelativePattern;
+        assert.ok(isSamePath(pattern.baseUri.fsPath, path.dirname(gdatPath)), `unexpected watch folder ${pattern.baseUri.fsPath}`);
+        assert.strictEqual(pattern.pattern, path.basename(gdatPath));
 
         const { messages, restore } = capturePlotMessages(panelWrapper);
         try {
@@ -493,29 +558,31 @@ suite('PlotPanel', () => {
             assert.strictEqual(initial.update, false);
             assert.deepStrictEqual(initial.data[0], ['0']);
 
-            // give the file watcher time to start before writing
-            await new Promise((resolve) => setTimeout(resolve, 500));
             fs.appendFileSync(gdatPath, '1 3 4\n', 'utf8');
             fs.appendFileSync(gdatPath, '2 5 6\n', 'utf8');
+            watcher.fireChange(vscode.Uri.file(gdatPath));
 
-            const isComplete = (message: any) => message.command === 'plot'
-                && message.update === true
-                && Array.isArray(message.data[0])
-                && message.data[0].length === 3;
-            const sawUpdate = await waitFor(() => messages.some(isComplete), 10_000);
+            const hasAllRows = isPlotUpdateWithRows(3);
+            const sawUpdate = await waitFor(() => messages.some(hasAllRows), 5_000);
             assert.ok(sawUpdate, `expected an update with all 3 rows, got ${JSON.stringify(messages)}`);
-
-            const update = messages.filter(isComplete).pop();
+            const update = messages.filter(hasAllRows).pop();
             assert.deepStrictEqual(update.names, ['time', 'A', 'B']);
             assert.deepStrictEqual(update.data, [['0', '1', '2'], ['1', '3', '5'], ['2', '4', '6']]);
+
+            // the panel also refreshes on create events, e.g. when the data file is deleted and written again
+            fs.writeFileSync(gdatPath, '# time A B\n0 1 2\n1 3 4\n2 5 6\n3 7 8\n', 'utf8');
+            watcher.fireCreate(vscode.Uri.file(gdatPath));
+            const sawCreateUpdate = await waitFor(() => messages.some(isPlotUpdateWithRows(4)), 5_000);
+            assert.ok(sawCreateUpdate, `expected an update with all 4 rows after a create event, got ${JSON.stringify(messages)}`);
         } finally {
             restore();
         }
     });
 
-    test('coalesces bursts of file changes into one refresh and stops after dispose', async function () {
-        this.timeout(15_000);
+    test('picks up changes to the data file through the VS Code file watcher', async function () {
+        this.timeout(30_000);
 
+        fs.writeFileSync(gdatPath, '# time A B\n0 1 2\n', 'utf8');
         PlotPanel.create(
             vscode.extensions.getExtension('BioNetGen-ext.biontegen-vscode-extension')!.extensionUri,
             vscode.Uri.file(gdatPath),
@@ -524,25 +591,65 @@ suite('PlotPanel', () => {
         const panelWrapper = PlotPanel.getPanelForFile(gdatPath) as any;
         assert.ok(panelWrapper, 'expected a PlotPanel instance for the GDAT file');
 
+        const { messages, restore } = capturePlotMessages(panelWrapper);
+        // a refresh that includes at least one appended row
+        const isGrownUpdate = (message: any) => message.command === 'plot'
+            && message.update === true
+            && Array.isArray(message.data[0])
+            && message.data[0].length >= 2;
+        try {
+            panelWrapper._webviewReady = true;
+
+            // The real watcher starts asynchronously and can take seconds on a busy CI machine,
+            // missing any write made before then. Rather than guess how long to wait, keep appending
+            // rows, spaced further apart than the refresh debounce, until a refresh arrives.
+            let rowCount = 1;
+            const deadline = Date.now() + 20_000;
+            while (!messages.some(isGrownUpdate) && Date.now() < deadline) {
+                fs.appendFileSync(gdatPath, `${rowCount} ${2 * rowCount + 1} ${2 * rowCount + 2}\n`, 'utf8');
+                rowCount++;
+                await waitFor(() => messages.some(isGrownUpdate), 1_000);
+            }
+            const update = messages.find(isGrownUpdate);
+            assert.ok(update, `expected a refresh within 20 s of appending to the data file (${rowCount} rows written)`);
+
+            // the refresh resends every row in the file, not just the new ones
+            const rows: number = update.data[0].length;
+            const column = (valueAt: (row: number) => number) => Array.from({ length: rows }, (_, row) => String(valueAt(row)));
+            assert.deepStrictEqual(update.names, ['time', 'A', 'B']);
+            assert.deepStrictEqual(update.data, [column((row) => row), column((row) => 2 * row + 1), column((row) => 2 * row + 2)]);
+        } finally {
+            restore();
+        }
+    });
+
+    test('coalesces bursts of file changes into one refresh and stops after dispose', async function () {
+        this.timeout(15_000);
+
+        const { panelWrapper, watcher } = openPlotWithFakeWatcher(gdatPath);
+        const dataUri = vscode.Uri.file(gdatPath);
+
         const originalDebounce = PlotPanel.refreshDebounceMs;
         PlotPanel.refreshDebounceMs = 100;
         const { messages, restore } = capturePlotMessages(panelWrapper);
+        const updates = () => messages.filter((message) => message.command === 'plot' && message.update === true);
         try {
             panelWrapper._webviewReady = true;
-            panelWrapper._scheduleRefresh();
-            panelWrapper._scheduleRefresh();
-            panelWrapper._scheduleRefresh();
-            await new Promise((resolve) => setTimeout(resolve, 400));
-            const updates = () => messages.filter((message) => message.command === 'plot' && message.update === true);
-            assert.ok(updates().length >= 1, 'expected a refresh after the debounce interval');
-            assert.ok(updates().length <= 2, `expected the burst to be coalesced, got ${updates().length} refreshes`);
+            watcher.fireChange(dataUri);
+            watcher.fireChange(dataUri);
+            watcher.fireChange(dataUri);
+            const sawRefresh = await waitFor(() => updates().length >= 1, 5_000);
+            assert.ok(sawRefresh, 'expected a refresh after the debounce interval');
+            // give an uncoalesced burst time to send a second refresh
+            await delay(300);
+            assert.strictEqual(updates().length, 1, `expected the burst to be coalesced into one refresh, got ${updates().length}`);
             assert.strictEqual(updates()[0].data[0].length, 2);
 
-            const countBeforeDispose = updates().length;
-            panelWrapper._scheduleRefresh();
+            watcher.fireChange(dataUri);
             panelWrapper.dispose();
-            await new Promise((resolve) => setTimeout(resolve, 400));
-            assert.strictEqual(updates().length, countBeforeDispose, 'expected no refresh after dispose');
+            assert.ok(watcher.disposed, 'expected dispose to stop watching the data file');
+            await delay(300);
+            assert.strictEqual(updates().length, 1, 'expected no refresh after dispose');
         } finally {
             PlotPanel.refreshDebounceMs = originalDebounce;
             restore();
