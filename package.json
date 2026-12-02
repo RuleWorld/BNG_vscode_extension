@@ -16,7 +16,7 @@
     "name": "biontegen-vscode-extension",
     "displayName": "BioNetGen",
     "description": "BNG language extension for vscode",
-    "version": "0.8.4",
+    "version": "0.8.5",
     "engines": {
         "vscode": "^1.82.0"
     },

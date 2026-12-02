@@ -4,6 +4,18 @@ All notable changes to the "bngl-grammar-vscode" extension will be documented in
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.8.5] - 2026-12-02
+
+### Fixed
+- Windows process listing is now reliable. The extension runs `Get-CimInstance Win32_Process` through `powershell.exe -NoProfile -NonInteractive` (no `-ExecutionPolicy` flag) and parses its CSV output by column name, instead of the deprecated `Get-WmiObject` table output. Parent/child links are read correctly, so stopping a job on Windows no longer leaves `perl`, `NFsim` or `run_network` children running, and the refresh no longer flashes a console window (#31, #32)
+- Windows path comparisons are now case-insensitive. On Windows, results cleanup could fail to recognize an active run's results folder and delete it, and a reopened file could get a second plot panel (#32)
+- Plots opened while BioNetGen is still writing the data file (with `bngl.general.enable_terminal_runner` on) no longer show a truncated trajectory. The plot panel watches its data file and refreshes when it changes, keeping series selection, axis types and zoom (#22, #33)
+- On macOS and Linux, jobs whose executable path contains spaces are now found and listed (#34)
+
+### Changed
+- While jobs are running, the job list refreshes every 500 ms; after four refreshes with no change it slows down, up to every 4 s, and returns to 500 ms when a job starts or ends. Each refresh on Windows starts PowerShell, so this cuts the cost of long runs (#34)
+- CI now runs the extension tests on Windows as well as Linux (#32)
+
 ## [0.8.4] - 2026-10-19
 
 ### Fixed
