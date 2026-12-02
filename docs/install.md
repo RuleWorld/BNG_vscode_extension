@@ -8,23 +8,23 @@ Open the Extensions tab (`Ctrl/Cmd+Shift+X`), search for **BioNetGen**, and clic
 
 If you previously installed the older **BioNetGen Language** extension (`als251.bngl`), uninstall it first: that listing is no longer updated, and the two extensions conflict if both are installed.
 
-### 2. From a VSIX package (for evaluators / pre-release testing)
+### 2. From a VSIX package
 
-This is the recommended method when testing a version that hasn't been published to the marketplace yet.
+Use this to install a release from GitHub, or to test a version that hasn't been published to the Marketplace yet.
 
-1. **Build the VSIX** (or obtain one from the developer):
+1. **Get the VSIX.** Download `biontegen-vscode-extension-<version>.vsix` from the [GitHub Releases page](https://github.com/RuleWorld/BNG_vscode_extension/releases). To test unreleased changes, build it instead:
    ```
    git clone https://github.com/RuleWorld/BNG_vscode_extension.git
    cd BNG_vscode_extension
    npm install
    npx vsce package
    ```
-   This produces a file like `biontegen-vscode-extension-0.8.4.vsix`.
+   This produces a file like `biontegen-vscode-extension-0.8.5.vsix`.
 
 2. **Install the VSIX** in VS Code:
    - From the command line:
      ```
-     code --install-extension biontegen-vscode-extension-0.8.4.vsix
+     code --install-extension biontegen-vscode-extension-0.8.5.vsix
      ```
    - Or from VS Code: open the Extensions tab, click the `...` menu at the top, select **Install from VSIX...**, and choose the file.
 
