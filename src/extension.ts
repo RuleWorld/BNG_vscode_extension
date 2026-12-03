@@ -7,6 +7,7 @@ import { PlotPanel } from './plotting/PlotPanel';
 import { createRunHandler, createVizHandler, createContactMapHandler, createRegulatoryGraphHandler, createRulevizHandler, createResultsFolderHandler, createSetupHandler, createUpgradeHandler, CommandContext } from './commands/handlers';
 import { menuCommandHandler } from './commands/menu';
 import { bnglFoldingProvider } from './folding/foldingProvider';
+import { checkForUpdates } from './utils/updateCheck';
 
 const PYBNG_VERSION = '0.5.0';
 
@@ -211,6 +212,7 @@ export function activate(context: vscode.ExtensionContext) {
 			}
 		}),
 		vscode.commands.registerCommand('bng.menu', menuCommandHandler),
+		vscode.commands.registerCommand('bng.check_for_updates', () => checkForUpdates(context, { manual: true, channel })),
 	);
 
 	// Process manager tree view
@@ -227,6 +229,14 @@ export function activate(context: vscode.ExtensionContext) {
 	if (config.get<boolean>('general.auto_install')) {
 		channel.appendLine('Checking PyBioNetGen installation ...');
 		vscode.commands.executeCommand('bng.setup');
+	}
+
+	// Extension update check (GitHub releases), a few seconds after startup; never in the test host
+	if (context.extensionMode !== vscode.ExtensionMode.Test) {
+		const updateTimer = setTimeout(() => {
+			checkForUpdates(context, { manual: false, channel }).catch(() => undefined);
+		}, 10_000);
+		context.subscriptions.push({ dispose: () => clearTimeout(updateTimer) });
 	}
 
 	// Folding provider

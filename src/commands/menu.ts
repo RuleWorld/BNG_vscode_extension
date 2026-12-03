@@ -32,6 +32,7 @@ export async function menuCommandHandler() {
         { label: '$(close-all) Close Generated Tabs', description: 'Close open plots, graph views, and generated artifact files', cmd: 'bng.close_generated_artifacts' },
         { label: '$(tools) Install', description: 'Check and install PyBioNetGen', cmd: 'bng.setup' },
         { label: '$(cloud-upload) Upgrade', description: 'Upgrade PyBioNetGen to latest version', cmd: 'bng.upgrade' },
+        { label: '$(extensions) Check for Extension Updates', description: 'Look for a newer release of this extension on GitHub', cmd: 'bng.check_for_updates' },
     );
 
     const pick = await vscode.window.showQuickPick(items, { placeHolder: 'BioNetGen: Select an action' });

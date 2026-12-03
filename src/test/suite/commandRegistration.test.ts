@@ -21,6 +21,7 @@ suite('Command Registration', () => {
         'bng.manage_processes',
         'bng.process_cleanup',
         'bng.kill_process',
+        'bng.check_for_updates',
     ];
 
     let registeredCommands: string[];

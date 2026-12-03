@@ -4,6 +4,14 @@ All notable changes to the "bngl-grammar-vscode" extension will be documented in
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased]
+
+### Added
+- Update check: while the extension is distributed through GitHub Releases instead of the Marketplace, VS Code cannot update it, so the extension now checks the latest GitHub release once a day (10 s after startup) and offers to install a newer version. **Install** downloads the `.vsix`, checks its size and the SHA-256 that GitHub publishes for it, installs it and offers to reload the window; **Release Notes** opens the release page; **Skip This Version** stops reminders for that version. Pre-releases are never offered. Run **BNG: Check for Extension Updates** (also in the BioNetGen menu) to check at any time; turn the daily check off with `bngl.general.check_for_updates`
+
+### Changed
+- README: the extension is temporarily unavailable on the Marketplace; install from GitHub Releases
+
 ## [0.8.5] - 2026-12-02
 
 ### Fixed
