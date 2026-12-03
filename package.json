@@ -16,7 +16,7 @@
     "name": "biontegen-vscode-extension",
     "displayName": "BioNetGen",
     "description": "BioNetGen language support, simulation and visualization for VS Code, published by the BioNetGen developers (Faeder Lab, University of Pittsburgh)",
-    "version": "0.8.5",
+    "version": "0.8.6",
     "engines": {
         "vscode": "^1.82.0"
     },
