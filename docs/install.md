@@ -4,7 +4,7 @@ Download and install [VS Code](https://code.visualstudio.com) 1.82 or newer. The
 
 ### 1. From the VS Code Marketplace
 
-Open the Extensions tab (`Ctrl/Cmd+Shift+X`), search for **BioNetGen**, and click Install. ([Marketplace link](https://marketplace.visualstudio.com/items?itemName=BioNetGen-ext.biontegen-vscode-extension))
+The extension is temporarily unavailable on the Marketplace. Until it returns, install it from a VSIX package (option 2). Installed that way, it checks GitHub once a day and offers to install new releases.
 
 If you previously installed the older **BioNetGen Language** extension (`als251.bngl`), uninstall it first: that listing is no longer updated, and the two extensions conflict if both are installed.
 

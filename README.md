@@ -44,9 +44,9 @@ The extension's **Install** and **Upgrade** actions keep `setuptools<82` pinned 
 
 ## Installation
 
-The extension is published on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=BioNetGen-ext.biontegen-vscode-extension): search for **BioNetGen** in the Extensions tab.
+The extension is temporarily unavailable on the VS Code Marketplace. Until it returns, install it from the [GitHub Releases page](https://github.com/RuleWorld/BNG_vscode_extension/releases), where each release has a `.vsix` file. To install one, download it, open the Extensions tab, click the `...` menu at the top, and choose **Install from VSIX...**. Or run `code --install-extension biontegen-vscode-extension-<version>.vsix`.
 
-Each release is also on the [GitHub Releases page](https://github.com/RuleWorld/BNG_vscode_extension/releases) as a `.vsix` file. To install one, download it, open the Extensions tab, click the `...` menu at the top, and choose **Install from VSIX...**. Or run `code --install-extension biontegen-vscode-extension-<version>.vsix`.
+Because VS Code does not update extensions installed from a `.vsix`, the extension checks GitHub once a day and offers to install a newer release when there is one. Run **BNG: Check for Extension Updates** to check at any time, or turn the daily check off with `bngl.general.check_for_updates`.
 
 If you previously installed the older **BioNetGen Language** extension (`als251.bngl`), uninstall it first: that listing is no longer updated, and the two extensions conflict if both are installed.
 
@@ -129,6 +129,7 @@ Type a prefix and press `Tab` to expand. All snippets are available in `.bngl` f
 | Setting | Description | Default |
 |---------|-------------|---------|
 | `bngl.general.auto_install` | Automatically install PyBioNetGen on activation | `true` |
+| `bngl.general.check_for_updates` | Check GitHub once a day for a newer release of the extension and offer to install it | `true` |
 | `bngl.general.enable_terminal_runner` | Use the old terminal-based runner instead of spawning processes | `false` |
 | `bngl.general.auto_open` | Automatically open result files (e.g. `.gdat`) after a simulation run | `true` |
 | `bngl.general.result_folder` | Absolute path to a default results folder (used when no workspace is open) | `null` |
